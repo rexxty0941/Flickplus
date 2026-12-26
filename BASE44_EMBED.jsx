@@ -42,6 +42,7 @@ export default function StreamingPlayer({
   const [controlsVisible, setControlsVisible] = useState(true);
   const [playerState, setPlayerState] = useState(null);
   const [fillsScreen, setFillsScreen] = useState(false);
+  const defaultsApplied = useRef({ quality: false, audio: false });
 
   useEffect(() => {
     progressHandler.current = onProgress;
@@ -73,6 +74,22 @@ export default function StreamingPlayer({
 
       if (message?.type === "vidrift:state") {
         setPlayerState(message);
+        if (!defaultsApplied.current.quality && Array.isArray(message.qualities) && message.qualities.length) {
+          defaultsApplied.current.quality = true;
+          const quality = message.qualities.find((option) =>
+            /\b(?:4k|2160p?)\b/i.test(`${option.label || ""} ${option.value || ""}`));
+          if (quality && String(message.quality) !== String(quality.value)) {
+            send({ type: "vidrift:set", quality: quality.value });
+          }
+        }
+        if (!defaultsApplied.current.audio && Array.isArray(message.audios) && message.audios.length) {
+          defaultsApplied.current.audio = true;
+          const audio = message.audios.find((option) =>
+            /english|\beng\b|(?:^|[^a-z])en(?:$|[^a-z])/i.test(`${option.label || ""} ${option.value || ""}`));
+          if (audio && String(message.audio) !== String(audio.value)) {
+            send({ type: "vidrift:set", audio: audio.value });
+          }
+        }
       }
       if (message?.type === "vidrift:paused") {
         if (Number.isFinite(Number(message.currentTime))) {
@@ -222,9 +239,9 @@ export default function StreamingPlayer({
               <button type="button" aria-label="Close settings" onClick={() => closeSettings()}>×</button>
             </header>
             <div className="streaming-player-settings-grid">
-              <label>Quality<select value={playerState?.quality || "auto"} onChange={(e) => setPlayerOption("quality", e.target.value)}>{menuOptions(qualities)}</select></label>
+              <label>Quality<select value={playerState?.quality || "auto"} onChange={(e) => { defaultsApplied.current.quality = true; setPlayerOption("quality", e.target.value); }}>{menuOptions(qualities)}</select></label>
               <label>Subtitles<select value={playerState?.subtitle || "en"} onChange={(e) => setPlayerOption("subtitle", e.target.value)}>{menuOptions(subtitles)}</select></label>
-              <label>Audio<select value={playerState?.audio || "0"} onChange={(e) => setPlayerOption("audio", e.target.value)}>{menuOptions(audios)}</select></label>
+              <label>Audio<select value={playerState?.audio || "0"} onChange={(e) => { defaultsApplied.current.audio = true; setPlayerOption("audio", e.target.value); }}>{menuOptions(audios)}</select></label>
               <label>Speed<select value={String(playerState?.speed || 1)} onChange={(e) => setPlayerOption("speed", Number(e.target.value))}>
                 <option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1">1×</option>
                 <option value="1.25">1.25×</option><option value="1.5">1.5×</option><option value="2">2×</option>
@@ -241,9 +258,9 @@ export default function StreamingPlayer({
         .streaming-player-track i { display: block; width: 30%; height: 100%; background: #fff; animation: streaming-player-sweep 1.25s ease-in-out infinite; }
         .streaming-player-tools { position: absolute; z-index: 6; inset: 0; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .2s, visibility .2s; }
         .streaming-player-tools.visible { opacity: 1; visibility: visible; }
-        .streaming-player-settings-button { position: absolute; right: 12px; bottom: 8px; width: 38px; height: 38px; border: 0; border-radius: 10px; color: #fff; background: transparent; font-size: 19px; cursor: pointer; pointer-events: auto; text-shadow: 0 1px 6px #000; }
+        .streaming-player-settings-button { position: absolute; right: 60px; bottom: 8px; width: 44px; height: 44px; border: 0; border-radius: 10px; color: #fff; background: transparent; font-size: 21px; cursor: pointer; pointer-events: auto; text-shadow: 0 1px 6px #000; }
         .streaming-player-settings-button:hover { background: rgba(255,255,255,.12); }
-        .streaming-player-settings { position: absolute; right: 12px; bottom: 54px; width: min(330px, calc(100% - 24px)); padding: 14px; border: 1px solid rgba(255,255,255,.18); border-radius: 20px; color: #fff; background: rgba(22,24,30,.56); -webkit-backdrop-filter: blur(28px) saturate(1.5); backdrop-filter: blur(28px) saturate(1.5); box-shadow: 0 18px 52px rgba(0,0,0,.4), inset 0 1px rgba(255,255,255,.12); pointer-events: auto; }
+        .streaming-player-settings { position: absolute; right: 12px; bottom: 58px; width: min(330px, calc(100% - 24px)); padding: 14px; border: 1px solid rgba(255,255,255,.18); border-radius: 20px; color: #fff; background: rgba(22,24,30,.56); -webkit-backdrop-filter: blur(28px) saturate(1.5); backdrop-filter: blur(28px) saturate(1.5); box-shadow: 0 18px 52px rgba(0,0,0,.4), inset 0 1px rgba(255,255,255,.12); pointer-events: auto; }
         .streaming-player-settings header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
         .streaming-player-settings header div { display: flex; flex-direction: column; gap: 2px; }
         .streaming-player-settings header small { color: rgba(255,255,255,.55); font-size: 9px; letter-spacing: .14em; }
@@ -256,7 +273,7 @@ export default function StreamingPlayer({
         .streaming-player-fills { position: fixed; inset: 0; z-index: 9999; width: 100vw; height: 100dvh; aspect-ratio: auto; }
         .streaming-player:fullscreen { width: 100vw; height: 100dvh; min-height: 0; aspect-ratio: auto; }
         @keyframes streaming-player-sweep { from { transform: translateX(-110%); } to { transform: translateX(440%); } }
-        @media (max-width: 560px) { .streaming-player-settings { right: 8px; bottom: 50px; width: min(310px, calc(100% - 16px)); } .streaming-player-settings-button { right: 8px; bottom: 6px; } }
+        @media (max-width: 560px) { .streaming-player-settings { right: 8px; bottom: 56px; width: min(310px, calc(100% - 16px)); } .streaming-player-settings-button { right: 56px; bottom: 6px; } }
         @media (prefers-reduced-motion: reduce) { .streaming-player-track i { animation: none; width: 100%; } }
       `}</style>
     </div>

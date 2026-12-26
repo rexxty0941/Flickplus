@@ -46,6 +46,8 @@ let controlsVisible = true;
 let menuOpen = false;
 let playerState = null;
 let wasPlaying = false;
+let checkedDefaultQuality = false;
+let checkedDefaultAudio = false;
 tools.classList.add("visible");
 
 function send(message) {
@@ -76,6 +78,10 @@ function populate(select, options, current, fallback) {
   if (!select.value && entries.length) select.selectedIndex = 0;
 }
 
+function findOption(options, pattern) {
+  return options.find((option) => pattern.test(`${option.label || ""} ${option.value || ""}`));
+}
+
 function updateSettings(state) {
   playerState = state;
   populate(qualitySelect, state.qualities, state.quality, [{ value:"auto", label:"Auto" }]);
@@ -84,6 +90,21 @@ function updateSettings(state) {
   ]);
   populate(audioSelect, state.audios, state.audio, [{ value:"0", label:"Original audio" }]);
   speedSelect.value = String(state.speed || 1);
+
+  if (!checkedDefaultQuality && Array.isArray(state.qualities) && state.qualities.length) {
+    checkedDefaultQuality = true;
+    const quality = findOption(state.qualities, /\b(?:4k|2160p?)\b/i);
+    if (quality && String(state.quality) !== String(quality.value)) {
+      setOption("quality", quality.value);
+    }
+  }
+  if (!checkedDefaultAudio && Array.isArray(state.audios) && state.audios.length) {
+    checkedDefaultAudio = true;
+    const audio = findOption(state.audios, /english|\beng\b|(?:^|[^a-z])en(?:$|[^a-z])/i);
+    if (audio && String(state.audio) !== String(audio.value)) {
+      setOption("audio", audio.value);
+    }
+  }
 }
 
 function openSettings() {
@@ -111,9 +132,15 @@ function setOption(field, value) {
 
 trigger.addEventListener("click", () => menuOpen ? closeSettings(true) : openSettings());
 closeButton.addEventListener("click", () => closeSettings(true));
-qualitySelect.addEventListener("change", () => setOption("quality", qualitySelect.value));
+qualitySelect.addEventListener("change", () => {
+  checkedDefaultQuality = true;
+  setOption("quality", qualitySelect.value);
+});
 subtitleSelect.addEventListener("change", () => setOption("subtitle", subtitleSelect.value));
-audioSelect.addEventListener("change", () => setOption("audio", audioSelect.value));
+audioSelect.addEventListener("change", () => {
+  checkedDefaultAudio = true;
+  setOption("audio", audioSelect.value);
+});
 speedSelect.addEventListener("change", () => setOption("speed", Number(speedSelect.value)));
 
 window.addEventListener("message", (event) => {

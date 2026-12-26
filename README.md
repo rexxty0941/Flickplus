@@ -44,7 +44,10 @@ The provider documentation states that public embeds include one ad. This
 integration does not remove or bypass provider advertisements.
 The native provider Settings, Subtitles, and Server controls are hidden; the
 custom menu provides quality, subtitle, audio, and speed controls without
-exposing Source or Server selection.
+exposing Source or Server selection. On initial state, the integration requests
+4K quality and English audio through the provider's documented `vidrift:set`
+message only when those options appear in the provider-reported lists; the
+provider's available streams determine whether either default can be selected.
 The provider's loading status cannot be removed inside the cross-origin iframe.
 The component covers its bottom status strip with a custom "Getting ready"
 indicator until playback begins, and sends the documented `vidrift:play`
